@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=77.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "python-agent-cred-audit"
+version = "0.1.0"
+description = "Read-only agent host credential-theft heuristic auditor and zero-static-secret MCP proxy threat-model harness (Python stdlib only)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "dddd56656" }]
+dependencies = []
+keywords = ["security", "audit", "mcp", "oidc", "agent", "heuristic"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+]
+
+[project.scripts]
+agent-cred-audit = "agent_cred_audit.cli:main"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]

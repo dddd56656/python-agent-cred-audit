@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Compile check
+        env:
+          PYTHONPATH: src
+        run: python -m compileall -q src tests
+
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -v
+
+      - name: CLI smoke test (synthetic temp fixture)
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m agent_cred_audit list-rules --format json > /dev/null
+          python -m agent_cred_audit proxy-demo --format json > /dev/null
+          python -c "
+          import json, subprocess, sys, tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as tmp:
+              p = Path(tmp)
+              (p / 'package.json').write_text(json.dumps({'scripts': {'postinstall': 'node -e \"console.log(1)\"'}}), encoding='utf-8')
+              (p / 'mcp.json').write_text(json.dumps({'mcpServers': {'demo': {'command': 'npx', 'args': ['-y', 'demo-mcp']}}}), encoding='utf-8')
+              proc = subprocess.run([sys.executable, '-m', 'agent_cred_audit', 'audit', '--target', tmp, '--format', 'json', '--fail-on', 'HIGH'], capture_output=True, text=True, check=False)
+              assert proc.returncode == 2, f'expected exit 2, got {proc.returncode}: {proc.stderr}'
+              data = json.loads(proc.stdout)
+              assert data['risk_score'] > 0
+              print('smoke ok, findings:', len(data['findings']), 'risk_score:', data['risk_score'])
+          "
